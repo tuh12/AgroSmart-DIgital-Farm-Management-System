@@ -346,7 +346,7 @@ const translations = {
     severityLabel: "Severity:",
     scanHistoryHeading: "Scan History",
     noScanHistoryYet: "No scans yet. Your scanned leaves will appear here.",
-    modelResultLabel: "AI model",
+    modelResultLabel: " model",
     keywordResultLabel: "Keyword guess",
     lowConfLabel: "Low confidence",
     matchLabel: "match",

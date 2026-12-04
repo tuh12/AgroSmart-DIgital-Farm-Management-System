@@ -5,3 +5,6 @@ data/
 *.sqlite
 *.log
 __pycache__/
+
+# Ignore ML models
+*.keras
