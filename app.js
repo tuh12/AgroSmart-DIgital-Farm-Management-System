@@ -3109,7 +3109,7 @@ function previewLeafImage() {
   }
 
   // Image validation
-  if (!file.type.startsWith("image/")) {
+  if (!isImageFile(file)) {
     alert(
       isBn()
         ? "দয়া করে একটি সঠিক ছবির ফাইল নির্বাচন করুন।"
@@ -3166,29 +3166,73 @@ function resetLeafPreview() {
 // Shrinks the photo (max 1280 px, JPEG) before upload. Phone photos are often
 // 5-10 MB, which with base64 overhead could exceed the server's JSON limit.
 // Falls back to the original file if the browser cannot decode it.
+// Downloaded images often have an empty MIME type on Windows (.webp, .jfif, .avif ...).
+function isImageFile(file) {
+  return /^image\//i.test(file.type || "") ||
+    /\.(jpe?g|jfif|png|webp|avif|gif|bmp|heic|heif)$/i.test(file.name || "");
+}
+
+function readFileAsBase64(file) {
+  return new Promise((resolve, reject) => {
+    const reader = new FileReader();
+    reader.onload = () => {
+      const result = String(reader.result || "");
+      const comma = result.indexOf(",");
+      resolve({ base64: comma >= 0 ? result.slice(comma + 1) : result, mimeType: file.type || "image/jpeg" });
+    };
+    reader.onerror = () => reject(new Error("File read failed"));
+    reader.readAsDataURL(file);
+  });
+}
+
+// Re-encodes ANY browser-readable photo (webp, avif, png with transparency, huge
+// phone photos ...) to a max-1280px JPEG before upload.
 async function prepareImage(file) {
+  let source = null;
+  let cleanup = () => {};
+
   try {
-    const bitmap = await createImageBitmap(file, { imageOrientation: "from-image" });
-    const scale = Math.min(1, 1280 / Math.max(bitmap.width, bitmap.height));
+    source = await createImageBitmap(file, { imageOrientation: "from-image" });
+    cleanup = () => source.close?.();
+  } catch (error) {
+    const url = URL.createObjectURL(file);
+    cleanup = () => URL.revokeObjectURL(url);
+    try {
+      source = await new Promise((resolve, reject) => {
+        const img = new Image();
+        img.onload = () => resolve(img);
+        img.onerror = () => reject(new Error("decode failed"));
+        img.src = url;
+      });
+    } catch (err) {
+      cleanup();
+      source = null;
+    }
+  }
+
+  if (!source) {
+    // Only send the raw file if the server's image library is sure to understand it.
+    if (/^image\/(jpeg|png|webp)$/i.test(file.type || "")) return readFileAsBase64(file);
+    throw new Error("Unsupported image format");
+  }
+
+  try {
+    const w = source.naturalWidth || source.width;
+    const h = source.naturalHeight || source.height;
+    const scale = Math.min(1, 1280 / Math.max(w, h));
     const canvas = document.createElement("canvas");
-    canvas.width = Math.max(1, Math.round(bitmap.width * scale));
-    canvas.height = Math.max(1, Math.round(bitmap.height * scale));
-    canvas.getContext("2d").drawImage(bitmap, 0, 0, canvas.width, canvas.height);
-    bitmap.close?.();
+    canvas.width = Math.max(1, Math.round(w * scale));
+    canvas.height = Math.max(1, Math.round(h * scale));
+    const ctx = canvas.getContext("2d");
+    // Transparent PNGs would turn BLACK in a JPEG - paint white first.
+    ctx.fillStyle = "#ffffff";
+    ctx.fillRect(0, 0, canvas.width, canvas.height);
+    ctx.drawImage(source, 0, 0, canvas.width, canvas.height);
 
     const dataUrl = canvas.toDataURL("image/jpeg", 0.9);
     return { base64: dataUrl.slice(dataUrl.indexOf(",") + 1), mimeType: "image/jpeg" };
-  } catch (error) {
-    return new Promise((resolve, reject) => {
-      const reader = new FileReader();
-      reader.onload = () => {
-        const result = String(reader.result || "");
-        const comma = result.indexOf(",");
-        resolve({ base64: comma >= 0 ? result.slice(comma + 1) : result, mimeType: file.type || "image/jpeg" });
-      };
-      reader.onerror = () => reject(new Error("File read failed"));
-      reader.readAsDataURL(file);
-    });
+  } finally {
+    cleanup();
   }
 }
 
@@ -3260,7 +3304,7 @@ async function submitScanner(event) {
   }
 
   // Validate file
-  if (!file.type.startsWith("image/")) {
+  if (!isImageFile(file)) {
     showScannerMessage(
       "Please select a valid image file.",
       "দয়া করে একটি সঠিক image file নির্বাচন করুন।"
@@ -3289,8 +3333,8 @@ async function submitScanner(event) {
     mimeType = prepared.mimeType;
   } catch (error) {
     showScannerMessage(
-      "Could not read the image file. Please try again.",
-      "ছবি পড়তে সমস্যা হয়েছে। আবার চেষ্টা করুন।"
+      "Could not read this image. Please save it as a JPG or PNG photo and try again.",
+      "ছবিটি পড়া যায়নি। ছবিটি JPG বা PNG হিসেবে সংরক্ষণ করে আবার চেষ্টা করুন।"
     );
     return;
   }

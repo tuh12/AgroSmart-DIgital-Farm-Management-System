@@ -1048,6 +1048,14 @@ app.post("/api/scanner/leaf", authMiddleware, async (req, res) => {
   let imageBase64 = typeof req.body?.imageBase64 === "string" ? req.body.imageBase64 : "";
   if (imageBase64.startsWith("data:")) imageBase64 = imageBase64.slice(imageBase64.indexOf(",") + 1);
 
+  if (imageBase64) {
+    try {
+      await sharp(Buffer.from(imageBase64, "base64")).metadata();
+    } catch (error) {
+      return res.status(400).json({ message: "This image format is not supported. Please use a JPG or PNG photo." });
+    }
+  }
+
   let result;
   const wantsAi = Boolean(imageBase64 && isRiceCrop(crop));
   try {
