@@ -31,9 +31,22 @@ if (process.env.NODE_ENV === "production" && !process.env.JWT_SECRET) {
   throw new Error("JWT_SECRET must be set in production");
 }
 
-initializeDatabase();
 
-app.use(cors());
+const allowedOrigins = [
+  "http://localhost:3000",
+  "http://localhost:4000",
+  "http://127.0.0.1:5500",
+  ...(process.env.CORS_ORIGINS || "").split(",").map(origin => origin.trim()).filter(Boolean)
+];
+
+app.use(cors({
+  origin: (origin, callback) => {
+    if (!origin || allowedOrigins.includes(origin)) {
+      return callback(null, true);
+    }
+    return callback(new Error("CORS blocked origin: " + origin));
+  }
+}));
 app.use(express.json({ limit: "15mb" }));
 // Serve ONLY the front-end files. Previously express.static(__dirname) exposed
 // the whole project folder (data/smart-agro.sqlite, auth.js, store.js ...).
@@ -52,7 +65,8 @@ app.use((req, res, next) => {
   return next();
 });
 
-const SCAN_IMG_DIR = path.join(__dirname, "data", "scan-images");
+const DATA_DIR = process.env.AGROSMART_DATA_DIR || path.join(__dirname, "data");
+const SCAN_IMG_DIR = path.join(DATA_DIR, "scan-images");
 fs.mkdirSync(SCAN_IMG_DIR, { recursive: true });
 app.use("/scan-images", express.static(SCAN_IMG_DIR, { index: false, dotfiles: "deny", maxAge: "7d" }));
 
@@ -183,8 +197,8 @@ function authMiddleware(req, res, next) {
   }
 }
 
-function buildDashboardPayload(userId) {
-  const data = readData();
+async function buildDashboardPayload(userId) {
+  const data = await readData();
   const farms = data.farms.filter((farm) => farm.userId === userId);
   const byNewest = (a, b) => new Date(b.createdAt) - new Date(a.createdAt);
   const recommendations = data.recommendations
@@ -241,18 +255,18 @@ function buildDashboardPayload(userId) {
   };
 }
 
-app.get("/", (req, res) => {
+app.get("/", async (req, res) => {
   res.sendFile(path.join(__dirname, "index.html"));
 });
 
-app.get("/api/health", (req, res) => {
+app.get("/api/health", async (req, res) => {
   res.json({
     ok: true,
     message: "Server is running"
   });
 });
 
-function requestSignupOtp(req, res) {
+async function requestSignupOtp(req, res) {
   const {
     name,
     email,
@@ -279,7 +293,7 @@ function requestSignupOtp(req, res) {
 
   const normalizedPhone = String(phone).trim();
 
-  const data = readData();
+  const data = await readData();
 
   const accountExists = data.users.some(
     (user) =>
@@ -318,7 +332,7 @@ function requestSignupOtp(req, res) {
 
   data.pendingSignups.push(verification);
 
-  writeData(data);
+  await writeData(data);
 
   sendPhoneVerification(normalizedPhone, otp);
 
@@ -334,7 +348,7 @@ function requestSignupOtp(req, res) {
   });
 }
 
-app.post("/api/auth/signup", (req, res) => {
+app.post("/api/auth/signup", async (req, res) => {
   const { name, email, password, phone = "", location = "" } = req.body || {};
 
   if (!name || !email || !password || !phone) {
@@ -356,7 +370,7 @@ app.post("/api/auth/signup", (req, res) => {
     return res.status(400).json({ message: "Please enter a valid email address" });
   }
 
-  const data = readData();
+  const data = await readData();
 
   if (data.users.some((user) => user.email === normalizedEmail || user.phone === normalizedPhone)) {
     return res.status(409).json({
@@ -375,7 +389,7 @@ app.post("/api/auth/signup", (req, res) => {
   };
 
   data.users.push(user);
-  writeData(data);
+  await writeData(data);
 
   const token = createToken({ id: user.id, email: user.email });
 
@@ -394,7 +408,7 @@ app.post("/api/auth/signup", (req, res) => {
 
 app.post("/api/auth/request-signup-otp", requestSignupOtp);
 
-app.post("/api/auth/verify-signup", (req, res) => {
+app.post("/api/auth/verify-signup", async (req, res) => {
   const { verificationId, otp } = req.body || {};
 
   if (!verificationId || !otp) {
@@ -403,7 +417,7 @@ app.post("/api/auth/verify-signup", (req, res) => {
     });
   }
 
-  const data = readData();
+  const data = await readData();
 
   const verification = data.pendingSignups.find(
     (item) => item.id === verificationId
@@ -424,7 +438,7 @@ app.post("/api/auth/verify-signup", (req, res) => {
       (item) => item.id !== verificationId
     );
 
-    writeData(data);
+    await writeData(data);
 
     return res.status(410).json({
       message: "Verification code expired. Please sign up again."
@@ -438,7 +452,7 @@ app.post("/api/auth/verify-signup", (req, res) => {
       (item) => item.id !== verificationId
     );
 
-    writeData(data);
+    await writeData(data);
 
     return res.status(429).json({
       message: "Too many wrong attempts. Please sign up again."
@@ -449,7 +463,7 @@ app.post("/api/auth/verify-signup", (req, res) => {
     verification.otpHash === hashOtp(String(otp).trim());
 
   if (!correctOtp) {
-    writeData(data);
+    await writeData(data);
 
     return res.status(400).json({
       message: "Invalid verification code"
@@ -467,7 +481,7 @@ app.post("/api/auth/verify-signup", (req, res) => {
       (item) => item.id !== verificationId
     );
 
-    writeData(data);
+    await writeData(data);
 
     return res.status(409).json({
       message: "An account already exists with this email or phone"
@@ -491,7 +505,7 @@ app.post("/api/auth/verify-signup", (req, res) => {
     (item) => item.id !== verificationId
   );
 
-  writeData(data);
+  await writeData(data);
 
   const token = createToken({
     id: user.id,
@@ -512,7 +526,7 @@ app.post("/api/auth/verify-signup", (req, res) => {
 });
 
 /* Login */
-app.post("/api/auth/login", (req, res) => {
+app.post("/api/auth/login", async (req, res) => {
   const { email, password } = req.body || {};
 
   if (!email || !password) {
@@ -525,7 +539,7 @@ app.post("/api/auth/login", (req, res) => {
     .trim()
     .toLowerCase();
 
-  const data = readData();
+  const data = await readData();
 
   const user = data.users.find(
     (item) => item.email === normalizedEmail
@@ -555,7 +569,7 @@ app.post("/api/auth/login", (req, res) => {
   });
 });
 
-app.post("/api/auth/forgot-password", (req, res) => {
+app.post("/api/auth/forgot-password", async (req, res) => {
   // SECURITY: anyone could reset any account's password knowing only the email.
   // Enabled only when ALLOW_INSECURE_RESET=true (local demo). Replace with an
   // OTP/email-link flow before deploying.
@@ -582,7 +596,7 @@ app.post("/api/auth/forgot-password", (req, res) => {
     .trim()
     .toLowerCase();
 
-  const data = readData();
+  const data = await readData();
   const user = data.users.find(
     (item) => item.email === normalizedEmail
   );
@@ -596,14 +610,14 @@ app.post("/api/auth/forgot-password", (req, res) => {
   user.passwordHash = hashPassword(password);
   user.passwordUpdatedAt = new Date().toISOString();
 
-  writeData(data);
+  await writeData(data);
 
   return res.json({
     message: "Password updated successfully"
   });
 });
 
-app.post("/api/auth/social", (req, res) => {
+app.post("/api/auth/social", async (req, res) => {
   // SECURITY: this endpoint trusts the client-supplied email, so anyone can sign
   // in as any existing user. Disabled until real Google/Facebook token
   // verification is implemented (ALLOW_INSECURE_SOCIAL=true for demos only).
@@ -624,7 +638,7 @@ app.post("/api/auth/social", (req, res) => {
   const generatedEmail = String(email || `${safeProvider}-${Date.now()}@smartagro.local`).trim().toLowerCase();
   const generatedSocialId = String(socialId || `${safeProvider}:${generatedEmail}`).trim();
 
-  const data = readData();
+  const data = await readData();
   let user = data.users.find((item) => {
     if (item.socialProvider && item.socialId) {
       return item.socialProvider === safeProvider && item.socialId === generatedSocialId;
@@ -647,7 +661,7 @@ app.post("/api/auth/social", (req, res) => {
     };
 
     data.users.push(user);
-    writeData(data);
+    await writeData(data);
   }
 
   const token = createToken({
@@ -668,8 +682,8 @@ app.post("/api/auth/social", (req, res) => {
   });
 });
 
-app.get("/api/auth/me", authMiddleware, (req, res) => {
-  const data = readData();
+app.get("/api/auth/me", authMiddleware, async (req, res) => {
+  const data = await readData();
   const user = data.users.find((item) => item.id === req.auth.id);
 
   if (!user) {
@@ -687,22 +701,22 @@ app.get("/api/auth/me", authMiddleware, (req, res) => {
   });
 });
 
-app.get("/api/dashboard", authMiddleware, (req, res) => {
-  res.json(buildDashboardPayload(req.auth.id));
+app.get("/api/dashboard", authMiddleware, async (req, res) => {
+  res.json(await buildDashboardPayload(req.auth.id));
 });
 
-app.get("/api/library/crops", (req, res) => {
+app.get("/api/library/crops", async (req, res) => {
   res.json({ crops: cropLibrary });
 });
 
-app.get("/api/library/pests", (req, res) => {
+app.get("/api/library/pests", async (req, res) => {
   res.json({ pests: pestGuide });
 });
 
-app.post("/api/recommendations/crop", authMiddleware, (req, res) => {
+app.post("/api/recommendations/crop", authMiddleware, async (req, res) => {
   try {
     const result = recommendCrop(req.body || {});
-    const data = readData();
+    const data = await readData();
 
     data.recommendations.push({
       id: createId("rec"),
@@ -715,7 +729,7 @@ app.post("/api/recommendations/crop", authMiddleware, (req, res) => {
       createdAt: new Date().toISOString()
     });
 
-    writeData(data);
+    await writeData(data);
     return res.status(201).json({ recommendation: result });
   } catch (error) {
     return res.status(error.statusCode || 500).json({
@@ -724,7 +738,7 @@ app.post("/api/recommendations/crop", authMiddleware, (req, res) => {
   }
 });
 
-app.post("/api/farms", authMiddleware, (req, res) => {
+app.post("/api/farms", authMiddleware, async (req, res) => {
   const { name, crop, area, soilType, irrigationStatus, health } = req.body || {};
 
   if (!name || !crop || !area || !soilType) {
@@ -742,7 +756,7 @@ app.post("/api/farms", authMiddleware, (req, res) => {
     return res.status(400).json({ message: "Health must be a number between 1 and 100" });
   }
 
-  const data = readData();
+  const data = await readData();
   const farm = {
     id: createId("farm"),
     userId: req.auth.id,
@@ -756,7 +770,7 @@ app.post("/api/farms", authMiddleware, (req, res) => {
   };
 
   data.farms.push(farm);
-  writeData(data);
+  await writeData(data);
 
   return res.status(201).json({ farm });
 });
@@ -767,8 +781,8 @@ app.post("/api/farms", authMiddleware, (req, res) => {
 // local market, so they can track how a crop's price is trending
 // over time. This is farmer-entered data, not a live market feed.
 // ============================================================
-app.get("/api/market-prices", authMiddleware, (req, res) => {
-  const data = readData();
+app.get("/api/market-prices", authMiddleware, async (req, res) => {
+  const data = await readData();
   const items = (data.marketPrices || [])
     .filter((item) => item.userId === req.auth.id)
     .sort((a, b) => new Date(b.recordedAt) - new Date(a.recordedAt));
@@ -776,7 +790,7 @@ app.get("/api/market-prices", authMiddleware, (req, res) => {
   return res.json({ marketPrices: items });
 });
 
-app.post("/api/market-prices", authMiddleware, (req, res) => {
+app.post("/api/market-prices", authMiddleware, async (req, res) => {
   const { crop, price, unit, market, recordedAt, notes } = req.body || {};
 
   if (!crop || !price) {
@@ -789,7 +803,7 @@ app.post("/api/market-prices", authMiddleware, (req, res) => {
     return res.status(400).json({ message: "Price must be a number greater than 0" });
   }
 
-  const data = readData();
+  const data = await readData();
   const entry = {
     id: createId("price"),
     userId: req.auth.id,
@@ -804,7 +818,7 @@ app.post("/api/market-prices", authMiddleware, (req, res) => {
 
   data.marketPrices = data.marketPrices || [];
   data.marketPrices.push(entry);
-  writeData(data);
+  await writeData(data);
 
   return res.status(201).json({ marketPrice: entry });
 });
@@ -813,10 +827,10 @@ app.post("/api/market-prices", authMiddleware, (req, res) => {
 // FERTILIZER CALCULATOR
 // Pure calculation endpoint: crop + area (acre) -> approximate
 // Urea/TSP/MoP amounts, scaled from the per-acre guide table.
-// General guidance only — always confirm with a soil test /
+// General guidance only â€” always confirm with a soil test /
 // local agriculture officer before applying.
 // ============================================================
-app.post("/api/fertilizer/calculate", authMiddleware, (req, res) => {
+app.post("/api/fertilizer/calculate", authMiddleware, async (req, res) => {
   const { crop, area } = req.body || {};
 
   if (!crop || !area) {
@@ -849,7 +863,7 @@ app.post("/api/fertilizer/calculate", authMiddleware, (req, res) => {
         mop: dose.mop
       },
       disclaimer:
-        "General agronomy guidance based on typical per-acre recommendations. Actual dose depends on your soil test results — confirm with a local agriculture officer before applying."
+        "General agronomy guidance based on typical per-acre recommendations. Actual dose depends on your soil test results â€” confirm with a local agriculture officer before applying."
     }
   });
 });
@@ -857,8 +871,8 @@ app.post("/api/fertilizer/calculate", authMiddleware, (req, res) => {
 // ============================================================
 // FARM EXPENSE / INCOME TRACKER
 // ============================================================
-app.get("/api/finance", authMiddleware, (req, res) => {
-  const data = readData();
+app.get("/api/finance", authMiddleware, async (req, res) => {
+  const data = await readData();
   const items = (data.financeEntries || [])
     .filter((item) => item.userId === req.auth.id)
     .sort((a, b) => new Date(b.date) - new Date(a.date));
@@ -866,7 +880,7 @@ app.get("/api/finance", authMiddleware, (req, res) => {
   return res.json({ entries: items });
 });
 
-app.post("/api/finance", authMiddleware, (req, res) => {
+app.post("/api/finance", authMiddleware, async (req, res) => {
   const { type, category, amount, date, notes } = req.body || {};
 
   if (!type || !category || !amount) {
@@ -881,7 +895,7 @@ app.post("/api/finance", authMiddleware, (req, res) => {
 
   const safeType = type === "income" ? "income" : "expense";
 
-  const data = readData();
+  const data = await readData();
   const entry = {
     id: createId("fin"),
     userId: req.auth.id,
@@ -895,7 +909,7 @@ app.post("/api/finance", authMiddleware, (req, res) => {
 
   data.financeEntries = data.financeEntries || [];
   data.financeEntries.push(entry);
-  writeData(data);
+  await writeData(data);
 
   return res.status(201).json({ entry });
 });
@@ -905,21 +919,21 @@ app.post("/api/finance", authMiddleware, (req, res) => {
 // Farmer's own personal contact book (name/role/phone/area).
 // National hotline numbers are shown statically on the frontend.
 // ============================================================
-app.get("/api/contacts", authMiddleware, (req, res) => {
-  const data = readData();
+app.get("/api/contacts", authMiddleware, async (req, res) => {
+  const data = await readData();
   const items = (data.contacts || []).filter((item) => item.userId === req.auth.id);
 
   return res.json({ contacts: items });
 });
 
-app.post("/api/contacts", authMiddleware, (req, res) => {
+app.post("/api/contacts", authMiddleware, async (req, res) => {
   const { name, role, phone, area } = req.body || {};
 
   if (!name || !phone) {
     return res.status(400).json({ message: "Name and phone are required" });
   }
 
-  const data = readData();
+  const data = await readData();
   const contact = {
     id: createId("contact"),
     userId: req.auth.id,
@@ -932,19 +946,19 @@ app.post("/api/contacts", authMiddleware, (req, res) => {
 
   data.contacts = data.contacts || [];
   data.contacts.push(contact);
-  writeData(data);
+  await writeData(data);
 
   return res.status(201).json({ contact });
 });
 
-app.post("/api/tasks", authMiddleware, (req, res) => {
+app.post("/api/tasks", authMiddleware, async (req, res) => {
   const { title, dueDate, priority } = req.body || {};
 
   if (!title || !dueDate) {
     return res.status(400).json({ message: "Title and due date are required" });
   }
 
-  const data = readData();
+  const data = await readData();
   const task = {
     id: createId("task"),
     userId: req.auth.id,
@@ -956,13 +970,13 @@ app.post("/api/tasks", authMiddleware, (req, res) => {
   };
 
   data.tasks.push(task);
-  writeData(data);
+  await writeData(data);
 
   return res.status(201).json({ task });
 });
 
-app.patch("/api/tasks/:taskId", authMiddleware, (req, res) => {
-  const data = readData();
+app.patch("/api/tasks/:taskId", authMiddleware, async (req, res) => {
+  const data = await readData();
   const task = data.tasks.find(
     (item) => item.id === req.params.taskId && item.userId === req.auth.id
   );
@@ -976,13 +990,13 @@ app.patch("/api/tasks/:taskId", authMiddleware, (req, res) => {
     return res.status(400).json({ message: "Status must be 'open' or 'done'" });
   }
   task.status = nextStatus || task.status;
-  writeData(data);
+  await writeData(data);
 
   return res.json({ task });
 });
 
-app.delete("/api/tasks/:taskId", authMiddleware, (req, res) => {
-  const data = readData();
+app.delete("/api/tasks/:taskId", authMiddleware, async (req, res) => {
+  const data = await readData();
 
   const exists = data.tasks.some(
     (item) => item.id === req.params.taskId && item.userId === req.auth.id
@@ -996,19 +1010,19 @@ app.delete("/api/tasks/:taskId", authMiddleware, (req, res) => {
     (item) => !(item.id === req.params.taskId && item.userId === req.auth.id)
   );
 
-  writeData(data);
+  await writeData(data);
 
   return res.json({ message: "Task deleted" });
 });
 
-app.post("/api/complaints", authMiddleware, (req, res) => {
+app.post("/api/complaints", authMiddleware, async (req, res) => {
   const { subject, category, message, crop, priority } = req.body || {};
 
   if (!subject || !category || !message) {
     return res.status(400).json({ message: "Subject, category, and message are required" });
   }
 
-  const data = readData();
+  const data = await readData();
   const complaint = {
     id: createId("complaint"),
     userId: req.auth.id,
@@ -1023,7 +1037,7 @@ app.post("/api/complaints", authMiddleware, (req, res) => {
   };
 
   data.complaints.push(complaint);
-  writeData(data);
+  await writeData(data);
 
   return res.status(201).json({ complaint });
 });
@@ -1088,7 +1102,7 @@ const KW_TO_LABEL = {
   const scanId = createId("scan");
   const imageUrl = await saveScanThumb(scanId, imageBase64);
 
-  const data = readData(); // read AFTER the await so we never overwrite newer data
+  const data = await readData(); // read AFTER the await so we never overwrite newer data
   data.scans.push({
     id: scanId,
     userId: req.auth.id,
@@ -1110,7 +1124,7 @@ const KW_TO_LABEL = {
     pesticideNote: result.pesticideNote || "",
     createdAt: new Date().toISOString()
   });
-  writeData(data);
+  await writeData(data);
   res.json({ result: { ...result, imageUrl } });
 });
 // ============================================================
@@ -1118,9 +1132,9 @@ const KW_TO_LABEL = {
 // Generic, owner-scoped removal for every list the farmer creates.
 // ============================================================
 function makeDeleteRoute(collection, label) {
-  return (req, res) => {
+  return async (req, res) => {
     const id = req.params.id;
-    const data = readData();
+    const data = await readData();
 
     const exists = (data[collection] || []).some(
       (item) => item.id === id && item.userId === req.auth.id
@@ -1134,26 +1148,26 @@ function makeDeleteRoute(collection, label) {
       (item) => !(item.id === id && item.userId === req.auth.id)
     );
 
-    writeData(data);
+    await writeData(data);
 
     return res.json({ message: `${label} deleted` });
   };
 }
 
-app.get("/api/scans", authMiddleware, (req, res) => {
-  const scans = readData()
+app.get("/api/scans", authMiddleware, async (req, res) => {
+  const scans = (await readData())
     .scans.filter((s) => s.userId === req.auth.id)
     .sort((a, b) => new Date(b.createdAt) - new Date(a.createdAt));
   res.json({ scans });
 });
 
-app.delete("/api/scans/:id", authMiddleware, (req, res) => {
-  const data = readData();
+app.delete("/api/scans/:id", authMiddleware, async (req, res) => {
+  const data = await readData();
   const scan = data.scans.find((s) => s.id === req.params.id && s.userId === req.auth.id);
   if (!scan) return res.status(404).json({ message: "Scan not found" });
 
   data.scans = data.scans.filter((s) => s !== scan);
-  writeData(data);
+  await writeData(data);
   fs.unlink(path.join(SCAN_IMG_DIR, `${scan.id}.jpg`), () => {});
   res.json({ message: "Scan deleted" });
 });
@@ -1184,7 +1198,7 @@ app.delete(
   makeDeleteRoute("contacts", "Contact")
 );
 
-app.use((req, res) => {
+app.use(async (req, res) => {
   res.status(404).json({ message: "Route not found" });
 });
 
@@ -1215,7 +1229,16 @@ async function warmUp() {
   }
 }
 
-app.listen(PORT, () => {
-  console.log(`Server running on http://localhost:${PORT}`);
-  warmUp();
+async function startServer() {
+  await initializeDatabase();
+
+  app.listen(PORT, () => {
+    console.log(`Server running on http://localhost:${PORT}`);
+    warmUp();
+  });
+}
+
+startServer().catch((error) => {
+  console.error("Failed to initialize AgroSmart server:", error);
+  process.exit(1);
 });

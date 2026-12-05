@@ -221,7 +221,20 @@ function isRiceCrop(crop) {
 }
 
 function labelIssue(label) {
-  return DISEASE_INFO[label] ? DISEASE_INFO[label].issue : label.replace(/_/g, " ");
+  if (DISEASE_INFO[label]) return DISEASE_INFO[label].issue;
+
+  const displayNames = {
+    yellow_leaf_blight: "Yellow Leaf Blight",
+    kholpora: "Kholpora",
+    leaf_blast: "Leaf Blast"
+  };
+
+  if (displayNames[label]) return displayNames[label];
+
+  return String(label || "")
+    .split("_")
+    .map(word => word === "and" ? "+" : word.charAt(0).toUpperCase() + word.slice(1))
+    .join(" ");
 }
 
 async function analyzePaddyImage({ imageBase64 }) {
@@ -285,8 +298,8 @@ async function analyzePaddyImage({ imageBase64 }) {
 
   const base = { crop: "Rice", predictions: shown, modelClasses, source: "paddy-ml" };
 
-  // The model is guessing -> do not name a disease (same rule as the Colab notebook).
-  if (top.confidence < MIN_CONFIDENCE || !DISEASE_INFO[top.label]) {
+  // Very low confidence: do not name a disease.
+  if (top.confidence < MIN_CONFIDENCE) {
     return {
       ...base,
       issue: UNCLEAR.issue,
@@ -297,6 +310,25 @@ async function analyzePaddyImage({ imageBase64 }) {
       pesticideNote: "",
       lowConfidence: true,
       disclaimer: "The model could not recognise this photo clearly. Retake it closer, in daylight, and confirm with a local agriculture officer."
+    };
+  }
+
+  // Recognised model class without verified disease information.
+  if (!DISEASE_INFO[top.label]) {
+    return {
+      ...base,
+      issue: labelIssue(top.label),
+      confidence: Math.round(Math.max(0, Math.min(100, top.confidence))),
+      severity: "Unknown",
+      treatment: [
+        "This model class does not have verified treatment information in AgroSmart.",
+        "Do not apply pesticides based only on this AI prediction.",
+        "Show the affected plant to a local agriculture officer for confirmation."
+      ],
+      prevention: "",
+      pesticideNote: "",
+      lowConfidence: true,
+      disclaimer: "The AI predicted this class, but the disease has not been independently confirmed. Consult a local agriculture officer before taking action."
     };
   }
 

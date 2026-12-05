@@ -1,29 +1,35 @@
-const fs = require("fs");
-const path = require("path");
-const { DatabaseSync } = require("node:sqlite");
-
-const DATA_DIR = path.join(__dirname, "data");
-const DB_FILE = path.join(DATA_DIR, "smart-agro.sqlite");
+const { Pool } = require("pg");
+const crypto = require("crypto");
 
 const TABLES = [
   "users", "farms", "recommendations", "tasks", "complaints", "scans",
   "pendingSignups", "marketPrices", "financeEntries", "contacts"
 ];
 
-let database;
+let pool;
 
-function initializeDatabase() {
-  if (database) return database;
+function getPool() {
+  if (pool) return pool;
 
-  fs.mkdirSync(DATA_DIR, { recursive: true });
-  database = new DatabaseSync(DB_FILE);
-  database.exec("PRAGMA journal_mode = WAL;");
-
-  for (const table of TABLES) {
-    database.exec(`CREATE TABLE IF NOT EXISTS ${table} (id TEXT PRIMARY KEY, payload TEXT NOT NULL);`);
+  if (!process.env.DATABASE_URL) {
+    throw new Error("DATABASE_URL is required for PostgreSQL");
   }
 
-  return database;
+  pool = new Pool({
+    connectionString: process.env.DATABASE_URL,
+    max: Number(process.env.PG_POOL_MAX || 10),
+    idleTimeoutMillis: 30000,
+    connectionTimeoutMillis: 10000,
+    ssl: process.env.DATABASE_SSL === "false"
+      ? false
+      : { rejectUnauthorized: false }
+  });
+
+  pool.on("error", (error) => {
+    console.error("Unexpected PostgreSQL pool error:", error);
+  });
+
+  return pool;
 }
 
 function normalizeData(data = {}) {
@@ -34,55 +40,124 @@ function normalizeData(data = {}) {
   return result;
 }
 
-function readData() {
-  // Do NOT swallow errors and return empty data: the next writeData() would
-  // then wipe every table. Fail loudly instead.
-  const db = initializeDatabase();
+async function initializeDatabase() {
+  const db = getPool();
+  const client = await db.connect();
+
+  try {
+    await client.query("BEGIN");
+
+    for (const table of TABLES) {
+      await client.query(`
+        CREATE TABLE IF NOT EXISTS ${table} (
+          id TEXT PRIMARY KEY,
+          payload JSONB NOT NULL,
+          position BIGSERIAL
+        )
+      `);
+      await client.query(`
+        CREATE INDEX IF NOT EXISTS ${table}_position_idx
+        ON ${table} (position)
+      `);
+    }
+
+    await client.query("COMMIT");
+    return db;
+  } catch (error) {
+    await client.query("ROLLBACK");
+    throw error;
+  } finally {
+    client.release();
+  }
+}
+
+async function readData() {
+  const db = getPool();
   const result = {};
 
   for (const table of TABLES) {
-    const rows = db.prepare(`SELECT payload FROM ${table} ORDER BY rowid`).all();
-    result[table] = rows.map((row) => JSON.parse(row.payload));
+    const { rows } = await db.query(
+      `SELECT payload FROM ${table} ORDER BY position ASC`
+    );
+    result[table] = rows.map((row) =>
+      typeof row.payload === "string" ? JSON.parse(row.payload) : row.payload
+    );
   }
 
   return normalizeData(result);
 }
 
-// Only rows that were added / changed / removed are touched, instead of
-// deleting and re-inserting every table on every request.
-function writeData(data) {
-  const db = initializeDatabase();
+async function writeData(data) {
+  const db = getPool();
   const records = normalizeData(data);
+  const client = await db.connect();
 
-  db.exec("BEGIN");
   try {
+    await client.query("BEGIN");
+    // Serializes write transactions so two writes do not mutate tables at once.
+    await client.query("SELECT pg_advisory_xact_lock($1)", [741852963]);
+
     for (const table of TABLES) {
+      const existingResult = await client.query(
+        `SELECT id, payload FROM ${table}`
+      );
       const existing = new Map(
-        db.prepare(`SELECT id, payload FROM ${table}`).all().map((row) => [row.id, row.payload])
+        existingResult.rows.map((row) => [
+          row.id,
+          JSON.stringify(typeof row.payload === "string"
+            ? JSON.parse(row.payload)
+            : row.payload)
+        ])
       );
-      const upsert = db.prepare(
-        `INSERT INTO ${table} (id, payload) VALUES (?, ?)
-         ON CONFLICT(id) DO UPDATE SET payload = excluded.payload`
-      );
-      const remove = db.prepare(`DELETE FROM ${table} WHERE id = ?`);
-      const keep = new Set();
+
+      const keep = [];
 
       for (const item of records[table]) {
-        const id = String(item.id || `${table}_${Date.now()}_${Math.random().toString(16).slice(2)}`);
-        const payload = JSON.stringify(item);
-        keep.add(id);
-        if (existing.get(id) !== payload) upsert.run(id, payload);
+        const id = String(item.id || `${table}_${crypto.randomUUID()}`);
+        const payload = JSON.stringify({ ...item, id });
+        keep.push(id);
+
+        if (existing.get(id) !== payload) {
+          await client.query(
+            `INSERT INTO ${table} (id, payload)
+             VALUES ($1, $2::jsonb)
+             ON CONFLICT (id)
+             DO UPDATE SET payload = EXCLUDED.payload`,
+            [id, payload]
+          );
+        }
       }
 
-      for (const id of existing.keys()) {
-        if (!keep.has(id)) remove.run(id);
+      if (keep.length) {
+        await client.query(
+          `DELETE FROM ${table} WHERE NOT (id = ANY($1::text[]))`,
+          [keep]
+        );
+      } else {
+        await client.query(`DELETE FROM ${table}`);
       }
     }
-    db.exec("COMMIT");
+
+    await client.query("COMMIT");
   } catch (error) {
-    db.exec("ROLLBACK");
+    await client.query("ROLLBACK");
     throw error;
+  } finally {
+    client.release();
   }
 }
 
-module.exports = { initializeDatabase, readData, writeData };
+async function closeDatabase() {
+  if (pool) {
+    await pool.end();
+    pool = null;
+  }
+}
+
+module.exports = {
+  TABLES,
+  initializeDatabase,
+  readData,
+  writeData,
+  closeDatabase
+};

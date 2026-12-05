@@ -4778,6 +4778,8 @@ function renderSubsidy() {
 // API HELPER
 // ============================================================
 
+const API_BASE_URL = (window.AGROSMART_API_BASE_URL || "").replace(/\/+$/, "");
+
 async function api(path, options = {}) {
   let response;
 
@@ -4792,7 +4794,7 @@ async function api(path, options = {}) {
       headers["Content-Type"] = "application/json";
     }
 
-    response = await fetch(path, { ...options, headers });
+    response = await fetch(`${API_BASE_URL}${path}`, { ...options, headers });
   } catch (error) {
     console.error("API connection error:", error);
 

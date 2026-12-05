@@ -8,3 +8,17 @@ __pycache__/
 
 # Ignore ML models
 *.keras
+
+# Local environment and deployment settings
+.env*
+!.env.example
+.vercel/
+
+# Local database migration backups
+postgres-migration-backup/
+*.before-render
+
+# Temporary verification scripts
+check-sqlite-counts.cjs
+
+paddyModel.js.before-label-fix
