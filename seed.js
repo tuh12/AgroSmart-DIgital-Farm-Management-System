@@ -1,7 +1,9 @@
-const { readData, writeData } = require("./store");
+require("dotenv").config({ quiet: true });
+const { initializeDatabase, readData, writeData, closeDatabase } = require("./store");
 const { hashPassword } = require("./auth");
 
 async function main() {
+  await initializeDatabase();
   const data = await readData();
 
   if (!data.users.some((user) => user.email === "demo@smartagro.local")) {
@@ -56,7 +58,9 @@ async function main() {
   console.log("Seed complete. Demo login: demo@smartagro.local / demo1234");
 }
 
-main().catch((error) => {
-  console.error("Seed failed:", error);
-  process.exitCode = 1;
-});
+main()
+  .catch((error) => {
+    console.error("Seed failed:", error);
+    process.exitCode = 1;
+  })
+  .finally(() => closeDatabase());

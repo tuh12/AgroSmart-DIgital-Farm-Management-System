@@ -1,4 +1,5 @@
-﻿const path = require("path");
+require("dotenv").config({ quiet: true });
+const path = require("path");
 const { DatabaseSync } = require("node:sqlite");
 const { Pool } = require("pg");
 

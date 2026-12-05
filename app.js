@@ -32,9 +32,11 @@ const translations = {
     title: "AgroSmart-Digital Farm Management System",
     lead: "A digital farming platform powered by crop intelligence, field planning, pest detection, and smart decision support.",
     getStarted: "Get Started",
-    tagline: "field monitoring",
+    tagline: "AI + field monitoring",
     featCrop: "Crop Analysis",
     featCropDesc: "Recommendation engine",
+    featCropAI: "Crop Analysis",
+    featCropAIDesc: "Recommendation engine",
     featPlanner: "Field Planner",
     featPlannerDesc: "Farm operations",
 
@@ -46,7 +48,7 @@ const translations = {
     basis2: "Soil, weather, and field condition analysis",
     basis3: "Disease and pest identification from leaf images",
     basis4: "Daily farm planning, action tracking, and support",
-    basis5: " assistance for future smart agriculture innovation",
+    basis5: "AI assistance for future smart agriculture innovation",
 
     galleryLabel: "Crop & vegetable vision",
     galleryTitle: "Field inspiration for smarter growth",
@@ -62,6 +64,7 @@ const translations = {
     navScanner: "Leaf Scanner",
     navScanHistory: "Scan History",
     navCrop: "Crop Analysis",
+    navCropAI: "Crop AI",
     navLibrary: "Crop Library",
     navFields: "Fields",
     navTasks: "Tasks",
@@ -145,6 +148,7 @@ const translations = {
     labelPhone: "Phone",
     phContactPhone: "01xxxxxxxxx",
     phContactArea: "Upazila / Union",
+    labelContactArea: "Area",
     saveContactBtn: "Save Contact",
     hotlineHeading: "National Helplines",
     verifiedRef: "Verified reference",
@@ -162,6 +166,7 @@ const translations = {
     alerts: "Alerts",
     today: "Today",
     recentprofile: "Recent profile",
+    recentAI: "Recent AI",
     CropProfile: "Crop  profile",
     recentScans: "Recent Scans",
     leafHealth: "Leaf health",
@@ -346,7 +351,7 @@ const translations = {
     severityLabel: "Severity:",
     scanHistoryHeading: "Scan History",
     noScanHistoryYet: "No scans yet. Your scanned leaves will appear here.",
-    modelResultLabel: " model",
+    modelResultLabel: "AI analysis",
     keywordResultLabel: "Keyword guess",
     lowConfLabel: "Low confidence",
     matchLabel: "match",
@@ -368,7 +373,7 @@ const translations = {
     bandLow: "Low",
     bandScaleNote: "Bands: below 60% = Low, 60–84% = Medium, 85% and above = High.",
     sourceLabel: "Result source",
-    sourceModelDesc: "image model (224×224 px, rice conditions) analysed your photo.",
+    sourceModelDesc: "An AI image model (224×224 px, rice conditions) analysed your photo.",
     sourceVisionDesc: "A vision AI looked at your photo and chose among 14 rice conditions (or said it could not tell). Its certainty is a rough level, not a measured accuracy.",
     sourceKeywordDesc: "Keyword rules matched your crop, symptoms and note. The photo itself was NOT analysed.",
     marginLabel: "Gap to 2nd guess",
@@ -525,6 +530,7 @@ const translations = {
     labelPhone: "ফোন",
     phContactPhone: "০১xxxxxxxxx",
     phContactArea: "উপজেলা / ইউনিয়ন",
+    labelContactArea: "এলাকা",
     saveContactBtn: "সংরক্ষণ করুন",
     hotlineHeading: "জাতীয় হটলাইন",
     verifiedRef: "যাচাইকৃত তথ্য",
@@ -726,7 +732,7 @@ const translations = {
     severityLabel: "ঝুঁকি:",
     scanHistoryHeading: "স্ক্যান ইতিহাস",
     noScanHistoryYet: "এখনও কোনো স্ক্যান নেই। স্ক্যান করা পাতাগুলো এখানে দেখা যাবে।",
-    modelResultLabel: " পাতার মডেল",
+    modelResultLabel: "AI বিশ্লেষণ",
     keywordResultLabel: "লক্ষণভিত্তিক অনুমান",
     lowConfLabel: "কম নির্ভরযোগ্যতা",
     matchLabel: "মিল",
@@ -748,9 +754,9 @@ const translations = {
     bandLow: "কম",
     bandScaleNote: "স্তর: ৬০%-এর নিচে = কম, ৬০–৮৪% = মাঝারি, ৮৫% ও তার বেশি = বেশি।",
     sourceLabel: "ফলাফলের উৎস",
-    sourceModelDesc: "পাতার মডেল, (২২৪×২২৪ পিক্সেল) আপনার ছবি বিশ্লেষণ করেছে।",
+    sourceModelDesc: "একটি AI ছবি-মডেল (২২৪×২২৪ পিক্সেল) আপনার ছবি বিশ্লেষণ করেছে।",
     sourceVisionDesc: "একটি ভিশন AI আপনার ছবি দেখে ১৪টি ধানের অবস্থার মধ্য থেকে বেছে নিয়েছে (অথবা বলেছে নিশ্চিত নয়)। নির্ভরযোগ্যতা একটি মোটামুটি স্তর, পরিমাপ করা নির্ভুলতা নয়।",
-    sourceKeywordDesc: "ফসল, লক্ষণ ও ছবিতে থাকা  রোগ অনুমান করা হয়েছে। ছবিটি AI দিয়ে বিশ্লেষণ করা হয়নি।",
+    sourceKeywordDesc: "ফসল, লক্ষণ ও নোট মিলিয়ে অনুমান করা হয়েছে। ছবিটি বিশ্লেষণ করা হয়নি।",
     marginLabel: "দ্বিতীয় অনুমান থেকে ব্যবধান",
     pointsWord: "পয়েন্ট",
     marginClear: "স্পষ্ট ফলাফল",
@@ -3452,7 +3458,7 @@ function renderScanHistoryCard(scan) {
   const isModel = isAiSource(scan.source);
 
   const photo = scan.imageUrl
-    ? `<img src="${escapeHtml(scan.imageUrl)}" alt="Scanned leaf" loading="lazy" />`
+    ? `<img src="${escapeHtml(assetUrl(scan.imageUrl))}" alt="Scanned leaf" loading="lazy" />`
     : `<div class="sh-noimg">🍃</div>`;
 
   return `
@@ -3531,7 +3537,7 @@ function renderScanReport(scan) {
     <div class="rp-row"><span>${escapeHtml(label)}</span><div>${value}</div></div>`;
 
   const photo = scan.imageUrl
-    ? `<img src="${escapeHtml(scan.imageUrl)}" alt="Scanned leaf" />`
+    ? `<img src="${escapeHtml(assetUrl(scan.imageUrl))}" alt="Scanned leaf" />`
     : `<div class="sh-noimg">🍃</div>`;
 
   const riskTags = risks
@@ -4779,6 +4785,13 @@ function renderSubsidy() {
 // ============================================================
 
 const API_BASE_URL = (window.AGROSMART_API_BASE_URL || "").replace(/\/+$/, "");
+
+// Scan thumbnails are served by the backend; the page may live on another origin.
+function assetUrl(path) {
+  if (!path) return "";
+  if (/^(https?:|data:|blob:)/i.test(path)) return path;
+  return `${API_BASE_URL}${path}`;
+}
 
 async function api(path, options = {}) {
   let response;

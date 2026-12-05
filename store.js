@@ -8,6 +8,11 @@ const TABLES = [
 
 let pool;
 
+// What each data object looked like when it was read. writeData only applies
+// the DIFFERENCE from this snapshot, so two requests overlapping in time no
+// longer delete or revert each other's records.
+const snapshots = new WeakMap();
+
 function getPool() {
   if (pool) return pool;
 
@@ -84,13 +89,21 @@ async function readData() {
     );
   }
 
-  return normalizeData(result);
+  const data = normalizeData(result);
+  const snap = {};
+  for (const table of TABLES) {
+    snap[table] = new Map(data[table].map((item) => [String(item.id), JSON.stringify(item)]));
+  }
+  snapshots.set(data, snap);
+  return data;
 }
 
 async function writeData(data) {
   const db = getPool();
   const records = normalizeData(data);
+  const base = snapshots.get(data); // undefined if data was not produced by readData()
   const client = await db.connect();
+  const nextSnap = {};
 
   try {
     await client.query("BEGIN");
@@ -98,26 +111,28 @@ async function writeData(data) {
     await client.query("SELECT pg_advisory_xact_lock($1)", [741852963]);
 
     for (const table of TABLES) {
-      const existingResult = await client.query(
-        `SELECT id, payload FROM ${table}`
-      );
-      const existing = new Map(
-        existingResult.rows.map((row) => [
-          row.id,
-          JSON.stringify(typeof row.payload === "string"
-            ? JSON.parse(row.payload)
-            : row.payload)
-        ])
-      );
+      let baseMap = base ? base[table] : null;
 
-      const keep = [];
+      if (!baseMap) {
+        const existingResult = await client.query(`SELECT id, payload FROM ${table}`);
+        baseMap = new Map(
+          existingResult.rows.map((row) => [
+            row.id,
+            JSON.stringify(typeof row.payload === "string" ? JSON.parse(row.payload) : row.payload)
+          ])
+        );
+      }
+
+      const keep = new Set();
+      nextSnap[table] = new Map();
 
       for (const item of records[table]) {
         const id = String(item.id || `${table}_${crypto.randomUUID()}`);
         const payload = JSON.stringify({ ...item, id });
-        keep.push(id);
+        keep.add(id);
+        nextSnap[table].set(id, payload);
 
-        if (existing.get(id) !== payload) {
+        if (baseMap.get(id) !== payload) {
           await client.query(
             `INSERT INTO ${table} (id, payload)
              VALUES ($1, $2::jsonb)
@@ -128,17 +143,14 @@ async function writeData(data) {
         }
       }
 
-      if (keep.length) {
-        await client.query(
-          `DELETE FROM ${table} WHERE NOT (id = ANY($1::text[]))`,
-          [keep]
-        );
-      } else {
-        await client.query(`DELETE FROM ${table}`);
+      const removed = [...baseMap.keys()].filter((id) => !keep.has(id));
+      if (removed.length) {
+        await client.query(`DELETE FROM ${table} WHERE id = ANY($1::text[])`, [removed]);
       }
     }
 
     await client.query("COMMIT");
+    snapshots.set(data, nextSnap);
   } catch (error) {
     await client.query("ROLLBACK");
     throw error;
