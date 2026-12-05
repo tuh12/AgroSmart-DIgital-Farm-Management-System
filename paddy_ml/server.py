@@ -1,4 +1,4 @@
-import base64, io, json, os
+﻿import base64, io, json, os
 import numpy as np
 from flask import Flask, request, jsonify
 from PIL import Image
@@ -7,7 +7,7 @@ import tensorflow as tf
 IMG = 224
 BASE = os.path.dirname(__file__)
 model = tf.keras.models.load_model(os.path.join(BASE, "rice_model.keras"))
-labels = json.load(open(os.path.join(BASE, "labels.json"), encoding="utf-8"))
+labels = json.load(open(os.path.join(BASE, "labels.json"), encoding="utf-8-sig"))
 
 app = Flask(__name__)
 
