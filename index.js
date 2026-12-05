@@ -262,7 +262,9 @@ app.get("/", async (req, res) => {
 app.get("/api/health", async (req, res) => {
   res.json({
     ok: true,
-    message: "Server is running"
+    message: "Server is running",
+    visionAi: visionEnabled(),
+    localModel: isLocalModelAvailable()
   });
 });
 
@@ -1047,6 +1049,7 @@ app.post("/api/scanner/leaf", authMiddleware, async (req, res) => {
   if (imageBase64.startsWith("data:")) imageBase64 = imageBase64.slice(imageBase64.indexOf(",") + 1);
 
   let result;
+  const wantsAi = Boolean(imageBase64 && isRiceCrop(crop));
   try {
     if (imageBase64 && isRiceCrop(crop)) {
       // 1) Vision AI: sees the real photo, knows all 14 conditions, can say "unknown".
@@ -1071,6 +1074,8 @@ app.post("/api/scanner/leaf", authMiddleware, async (req, res) => {
   } catch (err) {
     console.warn("Paddy model failed, using keyword fallback:", err.message);
   }
+
+  const aiRan = Boolean(result); // false => vision AI, local model and ML server all failed/unavailable
 
   // If the loaded image model has no class for a disease the farmer's ticked
   // symptoms clearly point to (e.g. an older 10-class model vs Ufra / False
@@ -1098,6 +1103,10 @@ const KW_TO_LABEL = {
              result.predictions?.[0]?.label !== KW_TO_LABEL[kw.issue]) result = kw;
   }
   if (!result) result = analyzeLeaf(req.body || {});
+  if (wantsAi && !aiRan) {
+    result.aiUnavailable = true;
+    console.warn("Rice photo was NOT analysed by AI (no ANTHROPIC_API_KEY / local model / ML server). Used keyword rules only.");
+  }
 
   const scanId = createId("scan");
   const imageUrl = await saveScanThumb(scanId, imageBase64);

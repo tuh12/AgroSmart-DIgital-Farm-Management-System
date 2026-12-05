@@ -1,4 +1,4 @@
-// ============================================================
+﻿// ============================================================
 // AgroSmart - Digital Farm Management System
 // Complete Frontend JavaScript (fixed)
 // ============================================================
@@ -3713,6 +3713,10 @@ function renderScannerResult(result) {
           <span class="sc-sev ${sevCls}">${escapeHtml(L.sev)}: ${escapeHtml(severityText)}</span>
         </div>
       </div>
+
+      ${result.aiUnavailable ? `<p class="sc-note">${escapeHtml(isBn()
+        ? "এই মুহূর্তে সার্ভারে AI ছবি-বিশ্লেষণ চালু নেই, তাই আপনার ছবিটি দেখা হয়নি। শুধু টিক করা লক্ষণ ও নোট দিয়ে অনুমান করা হয়েছে। নিচের লক্ষণগুলো টিক দিয়ে আবার স্ক্যান করুন।"
+        : "AI photo analysis is not running on the server right now, so your photo was NOT looked at. Only the ticked symptoms and note were used. Tick the visible symptoms and scan again.")}</p>` : ""}
 
       ${result.lowConfidence ? `<p class="sc-note">${escapeHtml(L.low)}</p>` : ""}
 
