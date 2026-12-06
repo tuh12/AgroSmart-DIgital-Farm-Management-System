@@ -91,4 +91,3 @@ main().catch((error) => {
   console.error("SQLite to PostgreSQL migration failed:", error);
   process.exit(1);
 });
-

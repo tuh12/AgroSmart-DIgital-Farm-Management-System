@@ -988,6 +988,33 @@ const DISEASE_BN = {
   "Sheath blight": "শীথ ব্লাইট রোগ",
   "Tungro virus": "টুংরো ভাইরাস রোগ",
   "Bakanae disease": "বাকানি রোগ",
+  "False smut": "মিথ্যা স্মাট রোগ",
+  "Bacterial panicle blight": "ব্যাকটেরিয়াল প্যানিকল ব্লাইট (ধানের দানা ঝলসানো রোগ)",
+  "Bacterial leaf streak": "ব্যাকটেরিয়াল পাতা দাগ রোগ",
+  "Stem rot": "কাণ্ড পচা রোগ",
+  "Sheath rot": "শীথ পচা রোগ",
+  "Brown spot disease": "বাদামি দাগ রোগ",
+  "Bacterial leaf streak": "ব্যাকটেরিয়াল পাতা দাগ রোগ",
+  "Bacterial panicle blight": "ব্যাকটেরিয়াল প্যানিকল ব্লাইট (ধানের দানা ঝলসানো রোগ)",
+  "Bacterial leaf blight": "ব্যাকটেরিয়াল পাতা ব্লাইট (বাদামি পাতা ঝলসানো রোগ)",
+  "Blast": "ব্লাস্ট রোগ",
+  "Bacterial blight": "ব্যাকটেরিয়াল ব্লাইট",
+  "Bacterial leaf spot": "ব্যাকটেরিয়াল পাতার দাগ",
+  "Leaf scald": "পাতা ঝলসানো রোগ",
+  "False smut": "মিথ্যা স্মাট (আভা রোগ)",
+  "Smut": "স্মাট রোগ",
+  "Wilt": "উইল্ট (ঢলে পড়া রোগ)",
+  "Mildew": "মিলডিউ",
+  "Root and stem rot": "শিকড় ও কাণ্ড পচা রোগ",
+  "Collar rot": "গলা পচা রোগ",
+  "Dry rot": "শুকনা পচা রোগ",
+  "Wet rot": "ভেজা পচা রোগ",
+  "Leaf curl": "পাতা কোঁকড়ানো রোগ",
+  "Leaf curl virus": "পাতা কোঁকড়ানো ভাইরাস",
+  "Mosaic": "মোজাইক রোগ",
+  "Yellow mosaic": "হলুদ মোজাইক রোগ",
+  "Yellow mosaic virus": "হলুদ মোজাইক ভাইরাস",
+  "Blast": "ব্লাস্ট রোগ", 
 
   "Wheat blast": "গমের ব্লাস্ট রোগ",
   "Leaf rust": "পাতার মরিচা রোগ (রাস্ট)",
@@ -1102,7 +1129,7 @@ const DISEASE_BN_LOWER = Object.fromEntries(
 // DISEASE_BN via getCropDiseases().
 // ------------------------------------------------------------
 const CROP_DISEASES = {
-  rice: ["Bacterial leaf blight", "Rice blast", "Brown spot", "Sheath blight", "Tungro virus", "Bakanae disease"],
+  rice: ["Bacterial leaf blight", "Rice blast", "Brown spot", "Sheath blight", "Tungro virus", "Bakanae disease", "False smut", "Bacterial panicle blight", "Bacterial leaf streak","Stem rot", "Sheath rot", "Brown spot disease", "Bacterial leaf streak", "Bacterial panicle blight", "Bacterial leaf blight", "Blast", "Bacterial blight", "Bacterial leaf spot", "Leaf scald", "False smut", "Smut", "Wilt", "Mildew", "Root and stem rot", "Collar rot", "Dry rot", "Wet rot", "Leaf curl", "Leaf curl virus", "Mosaic", "Yellow mosaic", "Yellow mosaic virus"],
   wheat: ["Wheat blast", "Leaf rust", "Loose smut", "Karnal bunt", "Powdery mildew"],
   maize: ["Turcicum leaf blight", "Maydis leaf blight", "Common rust", "Downy mildew", "Stalk rot"],
   jute: ["Stem rot", "Black band disease", "Anthracnose", "Root rot"],
@@ -1339,6 +1366,96 @@ const PADDY_BN = {
     treatment: ["অস্বাভাবিক লম্বা, সরু, ফ্যাকাশে চারা এবং গোড়ার গিঁটে সাদা শিকড়যুক্ত গাছ তুলে নষ্ট করুন।", "আক্রান্ত জমির বীজ পরবর্তীতে ব্যবহার করবেন না।", "আগামীতে বপনের আগে গরম পানিতে বা সুপারিশকৃত ছত্রাকনাশকে বীজ শোধন করুন।"],
     prevention: "প্রত্যয়িত রোগমুক্ত বীজ ব্যবহার করুন এবং বপনের আগে বীজ শোধন করুন।",
     pesticide: "স্থানীয় সুপারিশ অনুযায়ী বীজ শোধনের ছত্রাকনাশক।"
+  },
+  "Sheath Rot": {
+    issue: "শীথ পচা রোগ",
+    treatment: ["আক্রান্ত শীষ ও কুশি সাবধানে তুলে নষ্ট করুন।", "ফুল আসার সময় আর্দ্রতা কমান এবং অতিরিক্ত নাইট্রোজেন এড়িয়ে চলুন।", "স্থানীয়ভাবে সুপারিশ থাকলে প্রোপিকোনাজল বা তামাভিত্তিক ছত্রাকনাশক স্প্রে করুন।"],
+    prevention: "পরিষ্কার বীজ ও সহনশীল জাত ব্যবহার করুন, সময়মতো রোপণ করুন এবং সুষম নাইট্রোজেন দিন।",
+    pesticide: "প্রোপিকোনাজল বা তামাভিত্তিক ছত্রাকনাশক (স্থানীয় সুপারিশ অনুযায়ী)।"
+  },
+  "Stem Rot": {
+    issue: "কাণ্ড পচা রোগ",
+    treatment: ["আক্রান্ত গাছ ও নাড়া তুলে নষ্ট করুন।", "ফুল আসার সময় আর্দ্রতা কমান এবং অতিরিক্ত নাইট্রোজেন এড়িয়ে চলুন।", "স্থানীয়ভাবে সুপারিশ থাকলে প্রোপিকোনাজল বা তামাভিত্তিক ছত্রাকনাশক স্প্রে করুন।"],
+    prevention: "পরিষ্কার বীজ ও সহনশীল জাত ব্যবহার করুন, সময়মতো রোপণ করুন এবং সুষম নাইট্রোজেন দিন।",
+    pesticide: "প্রোপিকোনাজল বা তামাভিত্তিক ছত্রাকনাশক (স্থানীয় সুপারিশ অনুযায়ী)।"
+  },
+  "Sheath Blight / Stem Rot": {
+    issue: "শীথ ব্লাইট / কাণ্ড পচা রোগ",
+    treatment: ["আক্রান্ত গাছ ও নাড়া তুলে নষ্ট করুন।", "ফুল আসার সময় আর্দ্রতা কমান এবং অতিরিক্ত নাইট্রোজেন এড়িয়ে চলুন।", "স্থানীয়ভাবে সুপারিশ থাকলে প্রোপিকোনাজল বা তামাভিত্তিক ছত্রাকনাশক স্প্রে করুন।"],
+    prevention: "পরিষ্কার বীজ ও সহনশীল জাত ব্যবহার করুন, সময়মতো রোপণ করুন এবং সুষম নাইট্রোজেন দিন।",
+    pesticide: "প্রোপিকোনাজল বা তামাভিত্তিক ছত্রাকনাশক (স্থানীয় সুপারিশ অনুযায়ী)।"
+  },
+  "Stem Rot / Sheath Blight": {
+    issue: "কাণ্ড পচা / শীথ ব্লাইট রোগ",
+    treatment: ["আক্রান্ত গাছ ও নাড়া তুলে নষ্ট করুন।", "ফুল আসার সময় আর্দ্রতা কমান এবং অতিরিক্ত নাইট্রোজেন এড়িয়ে চলুন।", "স্থানীয়ভাবে সুপারিশ থাকলে প্রোপিকোনাজল বা তামাভিত্তিক ছত্রাকনাশক স্প্রে করুন।"],
+    prevention: "পরিষ্কার বীজ ও সহনশীল জাত ব্যবহার করুন, সময়মতো রোপণ করুন এবং সুষম নাইট্রোজেন দিন।",
+    pesticide: "প্রোপিকোনাজল বা তামাভিত্তিক ছত্রাকনাশক (স্থানীয় সুপারিশ অনুযায়ী)।"
+  },
+  "Sheath Blight / Stem Rot / False Smut": {
+    issue: "শীথ ব্লাইট / কাণ্ড পচা / লক্ষ্মীর গু রোগ",
+    treatment: ["আক্রান্ত গাছ ও নাড়া তুলে নষ্ট করুন।", "ফুল আসার সময় আর্দ্রতা কমান এবং অতিরিক্ত নাইট্রোজেন এড়িয়ে চলুন।", "স্থানীয়ভাবে সুপারিশ থাকলে প্রোপিকোনাজল বা তামাভিত্তিক ছত্রাকনাশক স্প্রে করুন।"],
+    prevention: "পরিষ্কার বীজ ও সহনশীল জাত ব্যবহার করুন, সময়মতো রোপণ করুন এবং সুষম নাইট্রোজেন দিন।",
+    pesticide: "প্রোপিকোনাজল বা তামাভিত্তিক ছত্রাকনাশক (স্থানীয় সুপারিশ অনুযায়ী)।"
+  },
+  "Sheath Blight / False Smut": {
+    issue: "শীথ ব্লাইট / লক্ষ্মীর গু রোগ",
+    treatment: ["আক্রান্ত গাছ ও নাড়া তুলে নষ্ট করুন।", "ফুল আসার সময় আর্দ্রতা কমান এবং অতিরিক্ত নাইট্রোজেন এড়িয়ে চলুন।", "স্থানীয়ভাবে সুপারিশ থাকলে প্রোপিকোনাজল বা তামাভিত্তিক ছত্রাকনাশক স্প্রে করুন।"],
+    prevention: "পরিষ্কার বীজ ও সহনশীল জাত ব্যবহার করুন, সময়মতো রোপণ করুন এবং সুষম নাইট্রোজেন দিন।",
+    pesticide: "প্রোপিকোনাজল বা তামাভিত্তিক ছত্রাকনাশক (স্থানীয় সুপারিশ অনুযায়ী)।"
+  },
+  "Stem Rot / False Smut": {
+    issue: "কাণ্ড পচা / লক্ষ্মীর গু রোগ",
+    treatment: ["আক্রান্ত গাছ ও নাড়া তুলে নষ্ট করুন।", "ফুল আসার সময় আর্দ্রতা কমান এবং অতিরিক্ত নাইট্রোজেন এড়িয়ে চলুন।", "স্থানীয়ভাবে সুপারিশ থাকলে প্রোপিকোনাজল বা তামাভিত্তিক ছত্রাকনাশক স্প্রে করুন।"],
+    prevention: "পরিষ্কার বীজ ও সহনশীল জাত ব্যবহার করুন, সময়মতো রোপণ করুন এবং সুষম নাইট্রোজেন দিন।",
+    pesticide: "প্রোপিকোনাজল বা তামাভিত্তিক ছত্রাকনাশক (স্থানীয় সুপারিশ অনুযায়ী)।"
+  },  
+  "Sheath Blight / Stem Rot / Ufra": {
+    issue: "শীথ ব্লাইট / কাণ্ড পচা / উফরা রোগ",
+    treatment: ["আক্রান্ত গাছ ও নাড়া তুলে নষ্ট করুন।", "ফুল আসার সময় আর্দ্রতা কমান এবং অতিরিক্ত নাইট্রোজেন এড়িয়ে চলুন।", "স্থানীয়ভাবে সুপারিশ থাকলে প্রোপিকোনাজল বা তামাভিত্তিক ছত্রাকনাশক স্প্রে করুন।"],
+    prevention: "পরিষ্কার বীজ ও সহনশীল জাত ব্যবহার করুন, সময়মতো রোপণ করুন এবং সুষম নাইট্রোজেন দিন।",
+    pesticide: "প্রোপিকোনাজল বা তামাভিত্তিক ছত্রাকনাশক (স্থানীয় সুপারিশ অনুযায়ী)।"
+  },
+  "Sheath Blight / False Smut / Ufra": {
+    issue: "শীথ ব্লাইট / লক্ষ্মীর গু / উফরা রোগ",
+    treatment: ["আক্রান্ত গাছ ও নাড়া তুলে নষ্ট করুন।", "ফুল আসার সময় আর্দ্রতা কমান এবং অতিরিক্ত নাইট্রোজেন এড়িয়ে চলুন।", "স্থানীয়ভাবে সুপারিশ থাকলে প্রোপিকোনাজল বা তামাভিত্তিক ছত্রাকনাশক স্প্রে করুন।"],
+    prevention: "পরিষ্কার বীজ ও সহনশীল জাত ব্যবহার করুন, সময়মতো রোপণ করুন এবং সুষম নাইট্রোজেন দিন।",
+    pesticide: "প্রোপিকোনাজল বা তামাভিত্তিক ছত্রাকনাশক (স্থানীয় সুপারিশ অনুযায়ী)।"
+  },  
+  "Stem Rot / False Smut / Ufra": {
+    issue: "কাণ্ড পচা / লক্ষ্মীর গু / উফরা রোগ",
+    treatment: ["আক্রান্ত গাছ ও নাড়া তুলে নষ্ট করুন।", "ফুল আসার সময় আর্দ্রতা কমান এবং অতিরিক্ত নাইট্রোজেন এড়িয়ে চলুন।", "স্থানীয়ভাবে সুপারিশ থাকলে প্রোপিকোনাজল বা তামাভিত্তিক ছত্রাকনাশক স্প্রে করুন।"],
+    prevention: "পরিষ্কার বীজ ও সহনশীল জাত ব্যবহার করুন, সময়মতো রোপণ করুন এবং সুষম নাইট্রোজেন দিন।",
+    pesticide: "প্রোপিকোনাজল বা তামাভিত্তিক ছত্রাকনাশক (স্থানীয় সুপারিশ অনুযায়ী)।"
+  },
+  "Sheath Blight / Stem Rot / False Smut / Ufra": {
+    issue: "শীথ ব্লাইট / কাণ্ড পচা / লক্ষ্মীর গু / উফরা রোগ",
+    treatment: ["আক্রান্ত গাছ ও নাড়া তুলে নষ্ট করুন।", "ফুল আসার সময় আর্দ্রতা কমান এবং অতিরিক্ত নাইট্রোজেন এড়িয়ে চলুন।", "স্থানীয়ভাবে সুপারিশ থাকলে প্রোপিকোনাজল বা তামাভিত্তিক ছত্রাকনাশক স্প্রে করুন।"],
+    prevention: "পরিষ্কার বীজ ও সহনশীল জাত ব্যবহার করুন, সময়মতো রোপণ করুন এবং সুষম নাইট্রোজেন দিন।",
+    pesticide: "প্রোপিকোনাজল বা তামাভিত্তিক ছত্রাকনাশক (স্থানীয় সুপারিশ অনুযায়ী)।"
+  },
+  "Sheath Blight / Stem Rot / False Smut / Ufra / Rice Blast": {
+    issue: "শীথ ব্লাইট / কাণ্ড পচা / লক্ষ্মীর গু / উফরা রোগ / ধানের ব্লাস্ট রোগ",
+    treatment: ["আক্রান্ত গাছ ও নাড়া তুলে নষ্ট করুন।", "ফুল আসার সময় আর্দ্রতা কমান এবং অতিরিক্ত নাইট্রোজেন এড়িয়ে চলুন।", "স্থানীয়ভাবে সুপারিশ থাকলে প্রোপিকোনাজল বা তামাভিত্তিক ছত্রাকনাশক স্প্রে করুন।"],
+    prevention: "পরিষ্কার বীজ ও সহনশীল জাত ব্যবহার করুন, সময়মতো রোপণ করুন এবং সুষম নাইট্রোজেন দিন।",
+    pesticide: "প্রোপিকোনাজল বা তামাভিত্তিক ছত্রাকনাশক (স্থানীয় সুপারিশ অনুযায়ী)।"
+  },
+  "Sheath Blight / Stem Rot / False Smut / Ufra / Rice Blast / Bacterial Leaf Blight": {
+    issue: "শীথ ব্লাইট / কাণ্ড পচা / লক্ষ্মীর গু / উফরা রোগ / ধানের ব্লাস্ট রোগ / ব্যাকটেরিয়াল পাতা ব্লাইট",
+    treatment: ["আক্রান্ত গাছ ও নাড়া তুলে নষ্ট করুন।", "ফুল আসার সময় আর্দ্রতা কমান এবং অতিরিক্ত নাইট্রোজেন এড়িয়ে চলুন।", "স্থানীয়ভাবে সুপারিশ থাকলে প্রোপিকোনাজল বা তামাভিত্তিক ছত্রাকনাশক স্প্রে করুন।"],
+    prevention: "পরিষ্কার বীজ ও সহনশীল জাত ব্যবহার করুন, সময়মতো রোপণ করুন এবং সুষম নাইট্রোজেন দিন।",
+    pesticide: "প্রোপিকোনাজল বা তামাভিত্তিক ছত্রাকনাশক (স্থানীয় সুপারিশ অনুযায়ী)।"
+  },
+  "Sheath Blight / Stem Rot / False Smut / Ufra / Rice Blast / Bacterial Leaf Blight / Rice Tungro": {
+    issue: "শীথ ব্লাইট / কাণ্ড পচা / লক্ষ্মীর গু / উফরা রোগ / ধানের ব্লাস্ট রোগ / ব্যাকটেরিয়াল পাতা ব্লাইট / ধানের টুংরো রোগ",
+    treatment: ["আক্রান্ত গাছ ও নাড়া তুলে নষ্ট করুন।", "ফুল আসার সময় আর্দ্রতা কমান এবং অতিরিক্ত নাইট্রোজেন এড়িয়ে চলুন।", "স্থানীয়ভাবে সুপারিশ থাকলে প্রোপিকোনাজল বা তামাভিত্তিক ছত্রাকনাশক স্প্রে করুন।"],
+    prevention: "পরিষ্কার বীজ ও সহনশীল জাত ব্যবহার করুন, সময়মতো রোপণ করুন এবং সুষম নাইট্রোজেন দিন।",
+    pesticide: "প্রোপিকোনাজল বা তামাভিত্তিক ছত্রাকনাশক (স্থানীয় সুপারিশ অনুযায়ী)।"
+  },
+  "Sheath Blight / Stem Rot / False Smut / Ufra / Rice Blast / Bacterial Leaf Blight / Rice Tungro / Sheath Rot": {
+    issue: "শীথ ব্লাইট / কাণ্ড পচা / লক্ষ্মীর গু / উফরা রোগ / ধানের ব্লাস্ট রোগ / ব্যাকটেরিয়াল পাতা ব্লাইট / ধানের টুংরো রোগ / শীথ পচা রোগ",
+    treatment: ["আক্রান্ত গাছ ও নাড়া তুলে নষ্ট করুন।", "ফুল আসার সময় আর্দ্রতা কমান এবং অতিরিক্ত নাইট্রোজেন এড়িয়ে চলুন।", "স্থানীয়ভাবে সুপারিশ থাকলে প্রোপিকোনাজল বা তামাভিত্তিক ছত্রাকনাশক স্প্রে করুন।"],
+    prevention: "পরিষ্কার বীজ ও সহনশীল জাত ব্যবহার করুন, সময়মতো রোপণ করুন এবং সুষম নাইট্রোজেন দিন।",
+    pesticide: "প্রোপিকোনাজল বা তামাভিত্তিক ছত্রাকনাশক (স্থানীয় সুপারিশ অনুযায়ী)।"
   },
   "Unable to identify": {
     issue: "শনাক্ত করা যায়নি",
@@ -1856,7 +1973,28 @@ const PADDY_ALIAS = {
   "Rice blast": "Rice Blast",
   "Brown spot": "Brown Spot",
   "Sheath blight": "Sheath Blight",
-  "Tungro virus": "Rice Tungro"
+  "Tungro virus": "Rice Tungro",
+  "Bacterial leaf blight": "Bacterial Leaf Blight",
+  "Bacterial leaf streak": "Bacterial Leaf Streak",
+  "Rice yellow mottle virus": "Rice Yellow Mottle Virus",
+  "Rice grassy stunt virus": "Rice Grassy Stunt Virus",
+  "Rice ragged stunt virus": "Rice Ragged Stunt Virus",
+  "Rice tungro spherical virus": "Rice Tungro Spherical Virus",
+  "Rice hoja blanca virus": "Rice Hoja Blanca Virus",
+  "Rice necrosis virus": "Rice Necrosis Virus",
+  "Rice dwarf virus": "Rice Dwarf Virus",
+  "Rice black streaked dwarf virus": "Rice Black Streaked Dwarf Virus",
+  "Rice yellow dwarf virus": "Rice Yellow Dwarf Virus",
+  "Rice stripe virus": "Rice Stripe Virus",
+  "Rice hoja blanca virus": "Rice Hoja Blanca Virus",
+  "Rice tungro spherical virus": "Rice Tungro Spherical Virus",
+  "Rice grassy stunt virus": "Rice Grassy Stunt Virus",
+  "Rice ragged stunt virus": "Rice Ragged Stunt Virus",
+  "Rice necrosis virus": "Rice Necrosis Virus",
+  "Rice dwarf virus": "Rice Dwarf Virus",
+  "Rice black streaked dwarf virus": "Rice Black Streaked Dwarf Virus",
+  "Rice yellow dwarf virus": "Rice Yellow Dwarf Virus",
+  "Rice stripe virus": "Rice Stripe Virus"
 };
 
 function paddyKey(issue) {
