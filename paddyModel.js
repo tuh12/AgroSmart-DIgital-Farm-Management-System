@@ -255,7 +255,7 @@ async function analyzePaddyImage({ imageBase64 }) {
       method: "POST",
       headers: { "Content-Type": "application/json" },
       body: JSON.stringify({ imageBase64: image }),
-      signal: AbortSignal.timeout(20000)
+      signal: AbortSignal.timeout(90000)
     });
 
     const body = await response.json().catch(() => ({}));
